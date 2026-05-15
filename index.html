@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Vilgain Metrics Dashboard — Main Overview + Per Country</title>
+<style>
+:root{--bg:#f5f6f8;--bg-card:#fff;--header-bg:#3d4555;--header-text:#fff;--border:#e2e5ea;--text:#1a1d24;--text-dim:#6b7280;--text-muted:#9ca3af;--positive:#0e9f6e;--positive-bg:#def7ec;--negative:#e02424;--negative-bg:#fde8e8;--warning:#c27803;--warning-bg:#fef3c7;--accent:#4f46e5;--accent-bg:#eef2ff;--row-hover:#f9fafb;--gap:10px;--radius:6px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.4;font-size:12px}
+.dash{max-width:1850px;margin:0 auto;padding:14px}
+.top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px}
+.top-bar h1{font-size:17px;font-weight:700}.top-bar h1 span{color:var(--accent)}
+.top-bar .meta{font-size:11px;color:var(--text-dim);margin-top:2px}
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:12px;overflow-x:auto}
+.tab{padding:9px 18px;font-size:13px;font-weight:500;color:var(--text-dim);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:all .15s}
+.tab:hover{color:var(--text)}.tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.tc{display:none}.tc.active{display:block}
+.tw{background:var(--bg-card);border-radius:var(--radius);border:1px solid var(--border);overflow-x:auto;overflow-y:visible;margin-bottom:var(--gap);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.tw h3{font-size:13px;font-weight:600;padding:10px 14px;color:var(--text);background:#fafbfc;border-bottom:1px solid var(--border);position:sticky;left:0;z-index:5}
+.tc .tw{max-height:calc(100vh - 200px);overflow:auto}
+.tc .tw-top30{max-height:none;overflow:auto}
+.st{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}
+.st thead th{background:var(--header-bg);color:var(--header-text);padding:7px 10px;text-align:left;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;position:sticky;top:0;z-index:10;box-shadow:0 2px 4px rgba(0,0,0,.05)}
+.st thead th.num{text-align:right}
+.st tbody td{padding:5px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+.st tbody td.num{text-align:right}
+.st tbody td.mn{font-weight:600;color:var(--text);padding-left:14px}
+.st tbody td.sn{padding-left:30px;color:var(--text-dim);font-weight:400;font-size:11px}
+.st tbody td.indent{padding-left:30px;font-weight:500;color:var(--text-dim);font-size:11px}
+.st tbody td.dh{padding-left:22px;font-weight:600;font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.3px;background:#f0f1f4}
+.st tbody tr:hover{background:var(--row-hover)}
+.st tbody tr.sr td{background:var(--header-bg);color:var(--header-text);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:5px 10px}
+.vc{display:flex;align-items:center;justify-content:flex-end;gap:5px}
+.vm{font-weight:500}
+.vd{font-size:9.5px;font-weight:600;padding:1px 4px;border-radius:3px}
+.vd.pos{color:var(--positive);background:var(--positive-bg)}
+.vd.neg{color:var(--negative);background:var(--negative-bg)}
+.vd.neu{color:var(--text-dim);background:#f0f1f4}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.flag{margin-right:5px;font-size:13px}
+.heat-g{background:rgba(14,159,110,.18)}.heat-y{background:rgba(245,158,11,.16)}.heat-r{background:rgba(224,36,36,.15)}
+.legend{display:flex;gap:14px;font-size:10px;color:var(--text-dim);margin:8px 0}
+.legend-item{display:flex;align-items:center;gap:4px}
+.legend-box{width:10px;height:10px;border-radius:2px}
+.footer{text-align:center;padding:16px;font-size:10px;color:var(--text-muted);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="dash">
+<div class="top-bar">
+<div><h1><span>Vilgain</span> Metrics Dashboard</h1>
+<div class="meta">Main Overview + Per Country breakdown · May 2026</div></div>
+</div>
+
+<div class="tabs" id="tabBar"></div>
+<div id="tabContent"></div>
+
+<div class="footer">VILGAIN METRICS DASHBOARD · Main Overview + Per Country</div>
+</div>
+
+<script>
+// ============== CONFIG ==============
+const PERIODS=['L7D (WoW)','Yesterday (DoD)','WTD (WoW)','MTD (MoM)','QTD (QoQ)','YTD (YoY)'];
+const COUNTRIES=[
+{id:'CZ',f:'🇨🇿',n:'CZ'},{id:'SK',f:'🇸🇰',n:'SK'},{id:'DE',f:'🇩🇪',n:'DE'},
+{id:'UK',f:'🇬🇧',n:'UK'},{id:'PL',f:'🇵🇱',n:'PL'},{id:'HU',f:'🇭🇺',n:'HU'},
+{id:'RO',f:'🇷🇴',n:'RO'},{id:'CH',f:'🇨🇭',n:'CH'},{id:'AT',f:'🇦🇹',n:'AT'},
+{id:'COM',f:'🌍',n:'COM'},{id:'US',f:'🇺🇸',n:'US'}
+];
+
+const SOCIAL_PLATFORMS=[
+{id:'ig',n:'Instagram',c:'#E1306C'},
+{id:'yt',n:'YouTube',c:'#FF0000'},
+{id:'tt',n:'TikTok',c:'#000000'},
+{id:'fb',n:'Facebook',c:'#1877F2'}
+];
+const SOCIAL_METRICS=[
+{l:'Followers total',b:85000,fmt:'num'},
+{l:'Follower Δ (new − lost)',b:1200,fmt:'num'},
+{l:'Reach',b:420000,fmt:'num'},
+{l:'Interactions',b:18000,fmt:'num'},
+{l:'Likes',b:14500,fmt:'num'},
+{l:'Comments',b:3200,fmt:'num'},
+{l:'Number of new posts',b:24,fmt:'num'}
+];
+
+const TOP30_PRODUCTS=[
+'Protein Bar Chocolate','Whey Protein Vanilla','BIO Peanut Butter Smooth','Protein Chips BBQ',
+'Instant Oats Chocolate','BCAA Drink Mango','Protein Cookie Double Choc','Collagen Peptides Natural',
+'Cashew Butter','Protein Pancake Mix','Omega-3 Fish Oil','Creatine Monohydrate',
+'Energy Gel Citrus','BIO Rice Cakes','Whey Protein Chocolate','ZMA Complex',
+'Protein Pudding Vanilla','Magnesium Bisglycinate','BIO Coconut Oil','Electrolyte Drink Berry',
+'Vitamin D3 + K2','Pre-workout Tropical','Almond Butter Crunchy','Protein Bread Mix',
+'BIO Agave Syrup','Ashwagandha Extract','Protein Muesli Berries','BIO Erythritol',
+'Hydrolyzed Collagen','Multivitamin Complex'
+];
+
+// ============== HELPERS ==============
+function fmt(v,t){if(v==null||isNaN(v))return'—';switch(t){case'eur':return v>=1e6?(v/1e6).toFixed(2)+'M €':v>=1e3?(v/1e3).toFixed(1)+'k €':Math.round(v)+' €';case'pct':return(v*100).toFixed(1)+'%';case'pp':return(v>=0?'+':'')+v.toFixed(1)+' pp';case'num':return v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(0)+'k':Math.round(v).toLocaleString('en');case'dec':return v.toFixed(1);case'h':return v.toFixed(1)+' h';case'ratio':return v.toFixed(2);default:return v.toString()}}
+function rd(s,b,dev){const r=Math.sin(s*9999)*10000;const f=r-Math.floor(r);return b*(1+(f-0.5)*(dev||0.2))}
+function rdelta(s){const r=Math.sin(s*9999+1.7)*10000;const f=r-Math.floor(r);return(f-0.5)*22}
+function ds(d,fp){if(d==null)return'';const c=d>=0?'pos':'neg';return`<span class="vd ${c}">${d>=0?'▲':'▼'}${Math.abs(d).toFixed(1)}${fp||'%'}</span>`}
+function vc(val,delta,f,fp){return`<td class="num"><div class="vc"><span class="vm">${f(val)}</span>${ds(delta,fp)}</div></td>`}
+
+// ============== BUILD TABS ==============
+const tabBar=document.getElementById('tabBar');
+const tabContent=document.getElementById('tabContent');
+
+tabBar.innerHTML='<div class="tab active" data-t="ov" onclick="switchTab(\'ov\')">Main Overview</div>';
+tabContent.innerHTML='<div class="tc active" id="t-ov"></div>';
+
+COUNTRIES.forEach(c=>{
+tabBar.innerHTML+=`<div class="tab" data-t="${c.id}" onclick="switchTab('${c.id}')">${c.f} ${c.n}</div>`;
+tabContent.innerHTML+=`<div class="tc" id="t-${c.id}"></div>`;
+});
+
+function switchTab(t){
+document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.t===t));
+document.querySelectorAll('.tc').forEach(x=>x.classList.toggle('active',x.id==='t-'+t));
+if(t==='ov'){renderMainOverview();}else{renderCountryTab(t);}
+}
+
+// ============== METRIC DEFINITIONS ==============
+// indent:true → "vs target / vs forecast" style rows, rendered with .indent class
+
+const OV_ECOMMERCE=[
+{l:'Revenue',b:2450000,fmt:'eur'},
+{l:'Revenue vs Target',b:1.03,fmt:'pct',indent:true},
+{l:'Revenue vs Forecast',b:1.015,fmt:'pct',indent:true},
+{l:'AOV',b:42,fmt:'eur'},
+{l:'Orders',b:58000,fmt:'num'},
+{l:'Traffic',b:1850000,fmt:'num'},
+{l:'GM1',b:0.521,fmt:'pct'},
+{l:'GM1 vs Target',b:1.02,fmt:'pct',indent:true},
+{l:'GM2',b:0.412,fmt:'pct'},
+{l:'GM3',b:0.356,fmt:'pct'},
+{l:'GM4',b:0.298,fmt:'pct'}
+];
+
+const OV_PPC=[
+{l:'Performance by Channel',b:0,fmt:'eur',isSectionHeader:true},
+{l:'Google Ads',b:385000,fmt:'eur',isSub:true},
+{l:'Meta Ads',b:210000,fmt:'eur',isSub:true},
+{l:'TikTok Ads',b:78000,fmt:'eur',isSub:true},
+{l:'Microsoft Ads',b:32000,fmt:'eur',isSub:true},
+{l:'Paid vs Nonpaid Ratio',b:0.62,fmt:'pct'},
+{l:'Impressions',b:48000000,fmt:'num'},
+{l:'CPC',b:0.42,fmt:'eur'},
+{l:'PNO',b:0.092,fmt:'pct'},
+{l:'Marketing Cost',b:705000,fmt:'eur'}
+];
+
+const OV_CRM=[
+{l:'Email Revenue / Total Eshop Revenue',b:0.145,fmt:'pct'},
+{l:'Email Revenue',b:355000,fmt:'eur'},
+{l:'Open Rate',b:0.382,fmt:'pct'},
+{l:'CTR',b:0.048,fmt:'pct'},
+{l:'Emails Sent',b:2400000,fmt:'num'},
+{l:'Subscribers in Total',b:680000,fmt:'num'},
+{l:'Number of New Subscribers',b:14500,fmt:'num'}
+];
+
+const OV_SEO=[
+{l:'Organic Traffic',b:920000,fmt:'num'},
+{l:'Organic Traffic vs Overall Traffic',b:0.497,fmt:'pct',indent:true},
+{l:'AI Traffic',b:45000,fmt:'num'},
+{l:'AI Traffic vs Overall Traffic',b:0.024,fmt:'pct',indent:true},
+{l:'Revenue from Organic',b:680000,fmt:'eur'},
+{l:'Revenue from AI',b:32000,fmt:'eur'}
+];
+
+const OV_INFLUENCERS=[
+{l:'Influencer Revenue',b:320000,fmt:'eur'},
+{l:'Number of New Influencers in System',b:48,fmt:'num'},
+{l:'% Influencer Revenue of Total DTC Revenue',b:0.131,fmt:'pct'},
+{l:'New Customers',b:4200,fmt:'num'},
+{l:'Number of Influencer Posts',b:385,fmt:'num'},
+{l:'ROI',b:4.2,fmt:'dec'},
+{l:'Impressions',b:12500000,fmt:'num'},
+{l:'Engagement',b:0.034,fmt:'pct'},
+{l:'Visits',b:186000,fmt:'num'},
+{l:'Orders',b:5800,fmt:'num'},
+{l:'Used Vouchers',b:4100,fmt:'num'},
+{l:'Top 30 Products from Influencers',b:0,fmt:'num',isPlaceholder:true},
+{l:'Influencer CAC',b:14.5,fmt:'eur'}
+];
+
+const OV_CC=[
+{l:'First Response Time Overall',b:2.4,fmt:'h'},
+{l:'Number of Reviews',b:3200,fmt:'num'},
+{l:'Tickets Created',b:8500,fmt:'num'},
+{l:'Tickets Solved',b:8200,fmt:'num'},
+{l:'Ratio Tickets Created / Solved',b:1.037,fmt:'ratio'},
+{l:'Ratings',b:4.6,fmt:'dec'},
+{l:'Tickets per 100 Orders Ratio',b:14.7,fmt:'dec'}
+];
+
+// --- PER COUNTRY (no Top 30 Products in ecommerce — separate table) ---
+const CTY_ECOMMERCE=[
+{l:'Revenue',b:180000,fmt:'eur'},
+{l:'AOV',b:42,fmt:'eur'},
+{l:'Orders',b:4300,fmt:'num'},
+{l:'Traffic',b:145000,fmt:'num'},
+{l:'Sessions',b:152000,fmt:'num'},
+{l:'CR',b:0.028,fmt:'pct'},
+{l:'New Customers',b:1800,fmt:'num'},
+{l:'Total Customers',b:32000,fmt:'num'},
+{l:'CAC',b:14,fmt:'eur'},
+{l:'CLTV',b:86,fmt:'eur'},
+{l:'GM1',b:0.521,fmt:'pct'},
+{l:'GM2',b:0.412,fmt:'pct'},
+{l:'GM3',b:0.356,fmt:'pct'},
+{l:'GM4',b:0.298,fmt:'pct'},
+{l:'Product Views',b:580000,fmt:'num'},
+{l:'% Free Delivery',b:0.42,fmt:'pct'}
+];
+
+const CTY_PPC=[
+{l:'Performance by Channel',b:0,fmt:'eur',isSectionHeader:true},
+{l:'Google Ads',b:28000,fmt:'eur',isSub:true},
+{l:'Meta Ads',b:15500,fmt:'eur',isSub:true},
+{l:'TikTok Ads',b:5800,fmt:'eur',isSub:true},
+{l:'Microsoft Ads',b:2400,fmt:'eur',isSub:true},
+{l:'Paid vs Nonpaid Ratio',b:0.62,fmt:'pct'},
+{l:'Impressions',b:3500000,fmt:'num'},
+{l:'CPC',b:0.42,fmt:'eur'},
+{l:'PNO',b:0.092,fmt:'pct'},
+{l:'Marketing Cost',b:51700,fmt:'eur'}
+];
+
+const CTY_CRM=[
+{l:'Email Revenue / Total Eshop Revenue',b:0.145,fmt:'pct'},
+{l:'Email Revenue',b:26000,fmt:'eur'},
+{l:'Open Rate',b:0.382,fmt:'pct'},
+{l:'CTR',b:0.048,fmt:'pct'},
+{l:'Emails Sent',b:180000,fmt:'num'}
+];
+
+const CTY_SEO=[
+{l:'Organic Traffic',b:68000,fmt:'num'},
+{l:'Organic Traffic vs Overall Traffic',b:0.497,fmt:'pct',indent:true},
+{l:'AI Traffic',b:3300,fmt:'num'},
+{l:'AI Traffic vs Overall Traffic',b:0.024,fmt:'pct',indent:true},
+{l:'Revenue from Organic',b:50000,fmt:'eur'},
+{l:'Revenue from AI',b:2400,fmt:'eur'},
+{l:'Subscribers in Total',b:50000,fmt:'num'},
+{l:'Number of New Subscribers',b:1100,fmt:'num'}
+];
+
+const CTY_INFLUENCERS=[
+{l:'Influencer Revenue',b:23500,fmt:'eur'},
+{l:'Number of New Influencers in System',b:4,fmt:'num'},
+{l:'% Influencer Revenue of Total DTC Revenue',b:0.131,fmt:'pct'},
+{l:'New Customers',b:310,fmt:'num'},
+{l:'Number of Influencer Posts',b:28,fmt:'num'},
+{l:'ROI',b:4.2,fmt:'dec'},
+{l:'Impressions',b:920000,fmt:'num'},
+{l:'Engagement',b:0.034,fmt:'pct'},
+{l:'Visits',b:13700,fmt:'num'},
+{l:'Orders',b:430,fmt:'num'},
+{l:'Used Vouchers',b:300,fmt:'num'},
+{l:'Top 30 Products from Influencers',b:0,fmt:'num',isPlaceholder:true},
+{l:'Influencer CAC',b:14.5,fmt:'eur'}
+];
+
+const CTY_CC=[
+{l:'First Response Time',b:2.4,fmt:'h'},
+{l:'Number of Reviews',b:240,fmt:'num'},
+{l:'Number of Ratings',b:580,fmt:'num'},
+{l:'Tickets Created',b:630,fmt:'num'},
+{l:'Tickets Solved',b:610,fmt:'num'},
+{l:'Ratio Tickets Created / Solved',b:1.033,fmt:'ratio'},
+{l:'Ratings',b:4.6,fmt:'dec'},
+{l:'Tickets per 100 Orders Ratio',b:14.7,fmt:'dec'}
+];
+
+// ============== RENDER HELPERS ==============
+function renderMetricRows(metrics, seed){
+let h='';let s=seed;
+metrics.forEach(m=>{
+if(m.isPlaceholder){
+h+=`<tr><td class="mn">${m.l}</td>`;
+for(let i=0;i<6;i++){h+=`<td class="num" style="color:var(--text-muted);font-style:italic">—</td>`;}
+h+='</tr>';return;
+}
+if(m.isSectionHeader){
+h+=`<tr><td class="mn">${m.l}</td>`;
+for(let i=0;i<6;i++){h+=`<td class="num"></td>`;}
+h+='</tr>';return;
+}
+let cls='mn';
+if(m.isSub) cls='sn';
+else if(m.indent) cls='indent';
+
+h+=`<tr><td class="${cls}">${m.isSub?'<span class="dot" style="background:var(--accent)"></span>':''}${m.l}</td>`;
+for(let i=0;i<6;i++){
+s++;
+h+=vc(rd(s,m.b,0.25),rdelta(s),v=>fmt(v,m.fmt));
+}
+h+='</tr>';
+});
+return{html:h,seed:s};
+}
+
+function renderSocialSection(seed){
+let h='';let s=seed;
+SOCIAL_PLATFORMS.forEach(p=>{
+h+=`<tr><td class="dh" colspan="7">${p.n}</td></tr>`;
+SOCIAL_METRICS.forEach(m=>{
+s++;
+const base=m.b*(0.6+rd(p.id.charCodeAt(0)+m.l.charCodeAt(0),0.8,0.5));
+h+=`<tr><td class="sn"><span class="dot" style="background:${p.c}"></span>${m.l}</td>`;
+for(let i=0;i<6;i++){
+s++;
+h+=vc(rd(s,base,0.25),rdelta(s),v=>fmt(v,m.fmt));
+}
+h+='</tr>';
+});
+});
+return{html:h,seed:s};
+}
+
+function renderTop30Table(seed){
+let h='<div class="tw tw-top30"><h3>Top 30 Products — Revenue</h3><table class="st"><thead><tr>';
+h+='<th style="min-width:40px">#</th><th style="min-width:250px">Product</th><th class="num" style="min-width:120px">Revenue (€)</th>';
+h+='</tr></thead><tbody>';
+for(let i=0;i<30;i++){
+const s=seed+i*7;
+const rev=Math.round(rd(s,28000-i*750,0.3));
+h+=`<tr><td style="font-weight:600;color:var(--text-dim)">${i+1}</td>`;
+h+=`<td>${TOP30_PRODUCTS[i]}</td>`;
+h+=`<td class="num"><span class="vm">${fmt(rev,'eur')}</span></td>`;
+h+='</tr>';
+}
+h+='</tbody></table></div>';
+return h;
+}
+
+// ============== MAIN OVERVIEW ==============
+let ovRendered=false;
+function renderMainOverview(){
+if(ovRendered)return;ovRendered=true;
+const div=document.getElementById('t-ov');
+let h='<div class="legend"><div class="legend-item"><div class="legend-box" style="background:rgba(14,159,110,.18)"></div>≥97% target</div><div class="legend-item"><div class="legend-box" style="background:rgba(245,158,11,.16)"></div>90–97%</div><div class="legend-item"><div class="legend-box" style="background:rgba(224,36,36,.15)"></div>&lt;90%</div><div class="legend-item">▲▼ vs previous period</div></div>';
+
+h+='<div class="tw"><table class="st"><thead><tr><th style="min-width:280px">METRIC</th>';
+PERIODS.forEach(p=>h+=`<th class="num" style="min-width:155px">${p}</th>`);
+h+='</tr></thead><tbody>';
+
+let s=100;
+
+h+=`<tr class="sr"><td colspan="7">ECOMMERCE</td></tr>`;
+let r=renderMetricRows(OV_ECOMMERCE,s);h+=r.html;s=r.seed;
+
+h+=`<tr class="sr"><td colspan="7">PPC</td></tr>`;
+r=renderMetricRows(OV_PPC,s);h+=r.html;s=r.seed;
+
+h+=`<tr class="sr"><td colspan="7">CRM & EMAIL <span style="font-weight:400;text-transform:none;font-size:10px;opacity:.7">· for sales campaigns</span></td></tr>`;
+r=renderMetricRows(OV_CRM,s);h+=r.html;s=r.seed;
+
+h+=`<tr class="sr"><td colspan="7">SEO</td></tr>`;
+r=renderMetricRows(OV_SEO,s);h+=r.html;s=r.seed;
+
+h+=`<tr class="sr"><td colspan="7">SOCIAL MEDIA</td></tr>`;
+let sm=renderSocialSection(s);h+=sm.html;s=sm.seed;
+
+h+=`<tr class="sr"><td colspan="7">INFLUENCERS</td></tr>`;
+r=renderMetricRows(OV_INFLUENCERS,s);h+=r.html;s=r.seed;
+
+h+=`<tr class="sr"><td colspan="7">CC <span style="font-weight:400;text-transform:none;font-size:10px;opacity:.7">· Customer Care</span></td></tr>`;
+r=renderMetricRows(OV_CC,s);h+=r.html;s=r.seed;
+
+h+='</tbody></table></div>';
+div.innerHTML=h;
+}
+
+// ============== PER COUNTRY ==============
+const countryRendered={};
+function renderCountryTab(cid){
+if(countryRendered[cid])return;countryRendered[cid]=true;
+const co=COUNTRIES.find(c=>c.id===cid);
+const div=document.getElementById('t-'+cid);
+const cSeed=cid.charCodeAt(0)*1000+cid.charCodeAt(1)*100;
+
+let h='<div class="legend"><div class="legend-item"><div class="legend-box" style="background:rgba(14,159,110,.18)"></div>≥97% target</div><div class="legend-item"><div class="legend-box" style="background:rgba(245,158,11,.16)"></div>90–97%</div><div class="legend-item"><div class="legend-box" style="background:rgba(224,36,36,.15)"></div>&lt;90%</div><div class="legend-item">▲▼ vs previous period</div></div>';
+
+h+='<div class="tw"><table class="st"><thead><tr><th style="min-width:280px">METRIC</th>';
+PERIODS.forEach(p=>h+=`<th class="num" style="min-width:155px">${p}</th>`);
+h+='</tr></thead><tbody>';
+
+let s=cSeed;
+
+h+=`<tr class="sr"><td colspan="7">ECOMMERCE · ${co.f} ${co.n}</td></tr>`;
+let r=renderMetricRows(CTY_ECOMMERCE,s);h+=r.html;s=r.seed;
+
+h+=`<tr class="sr"><td colspan="7">PPC · ${co.f} ${co.n}</td></tr>`;
+r=renderMetricRows(CTY_PPC,s);h+=r.html;s=r.seed;
+
+h+=`<tr class="sr"><td colspan="7">CRM & EMAIL · ${co.f} ${co.n}</td></tr>`;
+r=renderMetricRows(CTY_CRM,s);h+=r.html;s=r.seed;
+
+h+=`<tr class="sr"><td colspan="7">SEO · ${co.f} ${co.n}</td></tr>`;
+r=renderMetricRows(CTY_SEO,s);h+=r.html;s=r.seed;
+
+h+=`<tr class="sr"><td colspan="7">SOCIAL MEDIA · ${co.f} ${co.n}</td></tr>`;
+let sm=renderSocialSection(s);h+=sm.html;s=sm.seed;
+
+h+=`<tr class="sr"><td colspan="7">INFLUENCERS · ${co.f} ${co.n}</td></tr>`;
+r=renderMetricRows(CTY_INFLUENCERS,s);h+=r.html;s=r.seed;
+
+h+=`<tr class="sr"><td colspan="7">CC · ${co.f} ${co.n} <span style="font-weight:400;text-transform:none;font-size:10px;opacity:.7">· Customer Care</span></td></tr>`;
+r=renderMetricRows(CTY_CC,s);h+=r.html;s=r.seed;
+
+h+='</tbody></table></div>';
+
+// Separate Top 30 Products table at the bottom
+h+=renderTop30Table(cSeed+5000);
+
+div.innerHTML=h;
+}
+
+// Initial render
+renderMainOverview();
+</script>
+</body>
+</html>
